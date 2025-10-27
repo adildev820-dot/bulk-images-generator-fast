@@ -1,0 +1,5 @@
+{
+  "name": "Bulk Image Generator",
+  "description": "An AI-powered tool to convert a list of prompts from a text file into a sequence of high-quality images using Gemini, with a fallback to a general image model for unsupported prompts.",
+  "requestFramePermissions": []
+}

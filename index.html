@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Image Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        html {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+        body {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        :root {
+            --bg-dark-start: #0A0A0A;
+            --bg-dark-end: #1C1C1C;
+            --neon-blue: #00E5FF; /* Cyan/Aqua */
+            --neon-purple: #BF00FF;
+            --neon-cyan: #00FFFF;
+            --text-light: #E0E0E0;
+            --text-muted: #A0A0A0;
+            --panel-bg-rgba: rgba(255, 255, 255, 0.08);
+            --panel-border-rgba: rgba(255, 255, 255, 0.15);
+            --red-neon: #FF0040; /* Slightly muted red for errors */
+        }
+
+        /* Rajdhani for specific elements */
+        .font-rajdhani {
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        /* Glassmorphism Panel Base */
+        .dark-glass-panel {
+            background-color: var(--panel-bg-rgba);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--panel-border-rgba);
+            border-radius: 12px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden; /* Ensures blur doesn't bleed */
+        }
+
+        /* Sub-panels with slightly less intense blur/color */
+        .dark-glass-subpanel {
+            background-color: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease-in-out;
+        }
+        .dark-glass-subpanel:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 2px 20px rgba(0, 229, 255, 0.25);
+        }
+
+        /* Neon Glow Button */
+        .neon-glow-button {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease-in-out;
+            border: 1px solid transparent;
+            text-shadow: 0 0 5px rgba(0, 229, 255, 0.5);
+            
+        }
+        .neon-glow-button:hover:not(:disabled) {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue), 0 0 20px var(--neon-cyan);
+            color: var(--neon-blue);
+            transform: translateY(-2px);
+            text-shadow: 0 0 8px var(--neon-blue);
+        }
+        /* New: Style for when the button is actively loading/processing */
+        .neon-glow-button.is-loading-button:not(:disabled) {
+            transform: translateY(0); /* Reset hover translateY */
+            box-shadow: 0 0 10px var(--neon-blue), inset 0 0 10px var(--neon-blue); /* Outer and inner glow */
+            border-color: var(--neon-blue);
+            background-color: rgba(0, 229, 255, 0.15); /* More visible active background */
+            color: var(--neon-blue);
+            text-shadow: 0 0 6px var(--neon-blue);
+            cursor: wait; /* Indicate waiting state */
+        }
+        .neon-glow-button:disabled {
+            filter: grayscale(80%);
+            opacity: 0.6;
+            cursor: not-allowed; /* Ensure disabled cursor */
+        }
+
+        /* Special Neon Active Button for Toggles */
+        .neon-active-button {
+            border-color: var(--neon-blue) !important;
+            color: var(--neon-blue) !important;
+            background-color: rgba(0, 229, 255, 0.1) !important;
+            box-shadow: 0 0 10px var(--neon-blue) !important;
+            text-shadow: 0 0 8px var(--neon-blue);
+        }
+
+        /* Inputs/Textareas */
+        input[type="text"],
+        input[type="file"],
+        textarea,
+        select {
+            background-color: #2D3748; /* Slightly lighter dark for inputs */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-light);
+            transition: all 0.2s ease-in-out;
+        }
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.3);
+        }
+        input[type="file"]::file-selector-button {
+            background-color: rgba(0, 229, 255, 0.1);
+            color: var(--neon-blue);
+            border: 1px solid var(--neon-blue);
+            transition: all 0.2s ease-in-out;
+        }
+        input[type="file"]::file-selector-button:hover {
+            background-color: rgba(0, 229, 255, 0.2);
+            box-shadow: 0 0 8px var(--neon-blue);
+        }
+
+        /* Specific styles for error cards */
+        .error-card {
+            background-color: rgba(255, 0, 64, 0.08); /* Red neon background */
+            border: 1px solid var(--red-neon);
+            color: #FFB3C7; /* Lighter red text */
+            box-shadow: 0 0 10px rgba(255, 0, 64, 0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Loading Spinner Color */
+        .animate-spin {
+            border-color: rgba(0, 229, 255, 0.5) !important;
+            border-bottom-color: var(--neon-blue) !important;
+        }
+
+        /* Pulse Glow Button */
+        .pulse-glow-button {
+            transition: all 0.3s ease-in-out;
+        }
+        .pulse-glow-button:hover:not(:disabled) {
+            box-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-blue), 0 0 30px var(--neon-purple);
+            transform: scale(1.05);
+        }
+        .pulse-glow-button:not(:disabled) {
+            animation: pulseNeon 2s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulseNeon {
+            0% {
+                box-shadow: 0 0 5px var(--neon-blue);
+            }
+            100% {
+                box-shadow: 0 0 15px var(--neon-blue), 0 0 25px var(--neon-cyan);
+            }
+        }
+
+        /* Drag and drop styles */
+        .drag-over {
+            border-color: var(--neon-blue) !important;
+            box-shadow: 0 0 15px var(--neon-blue), 0 0 20px var(--neon-cyan) !important;
+            background-color: rgba(0, 229, 255, 0.08) !important;
+        }
+
+        /* Progress Bar */
+        .progress-bar-container {
+            height: 8px; /* Height of the bar */
+            background-color: rgba(255, 255, 255, 0.1); /* Background of the track */
+            border-radius: 4px; /* Rounded corners */
+            overflow: hidden; /* Ensure fill stays within bounds */
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-blue)); /* Neon gradient */
+            width: 0%; /* Will be controlled by JS */
+            transition: width 0.1s linear; /* Smooth transition for progress updates */
+            box-shadow: 0 0 8px var(--neon-blue); /* Subtle glow */
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.26.0",
+    "jszip": "https://aistudiocdn.com/jszip@3.10.1/dist/jszip.min.js"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen p-4">
+    <div id="root" class="w-full max-w-4xl p-6 dark-glass-panel pt-10"></div>
+    <script type="module" src="/index.tsx"></script>
+</body>
+</html>
